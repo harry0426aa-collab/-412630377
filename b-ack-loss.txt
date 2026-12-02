@@ -1,0 +1,37 @@
+scenario=ack-loss  mode=student  max_retries=2
+DATA 與 ACK 各走 1 刻度。發送端每次送出 DATA 後，設 4 刻度的計時器。
+21.0、22.0 是範例資料。時間採模擬刻度。
+事件欄位：時間 | 事件 | associated_data | sender_seq | expected_seq | 說明
+associated_data 標出事件關聯的資料值。ACK 只確認序號。
+sender_seq 為發送端目前序號，expected_seq 為接收端下一個期望序號。
+兩端狀態由模擬器一併記錄。發送端依收到的 ACK 與自己的計時器決定下一步。
+
+t00 | DATA_SEND | 21.0 | sender_seq=0 | expected_seq=0 | 送 DATA 0，已重傳 0 次，計時至 t04。
+t01 | DATA_ARRIVE | 21.0 | sender_seq=0 | expected_seq=0 | 收到 DATA 0。
+t01 | DATA_DELIVER | 21.0 | sender_seq=0 | expected_seq=1 | 交付 21.0 給接收端應用程式。
+t01 | ACK_SEND | 21.0 | sender_seq=0 | expected_seq=1 | 送 ACK 0。
+t01 | ACK_DROP | 21.0 | sender_seq=0 | expected_seq=1 | 本次 ACK 0 在回程遺失。
+t04 | TIMEOUT | 21.0 | sender_seq=0 | expected_seq=1 | 等待時間到，尚未收到相符的 ACK。
+t04 | RETRY | 21.0 | sender_seq=0 | expected_seq=1 | 準備做第 1 次重傳，沿用原序號。
+t04 | DATA_SEND | 21.0 | sender_seq=0 | expected_seq=1 | 送 DATA 0，已重傳 1 次，計時至 t08。
+t05 | DATA_ARRIVE | 21.0 | sender_seq=0 | expected_seq=1 | 收到 DATA 0。
+t05 | DUPLICATE_SUPPRESSED | 21.0 | sender_seq=0 | expected_seq=1 | 略過重複的 DATA 0，接收端期望序號維持。
+t05 | ACK_RESEND | 21.0 | sender_seq=0 | expected_seq=1 | 送 ACK 0。
+t06 | ACK_ARRIVE | 21.0 | sender_seq=0 | expected_seq=1 | 發送端收到 ACK 0。
+t06 | ACK_MATCH | 21.0 | sender_seq=0 | expected_seq=1 | 確認 21.0，停止這筆的計時器。
+t06 | DATA_SEND | 22.0 | sender_seq=1 | expected_seq=1 | 送 DATA 1，已重傳 0 次，計時至 t10。
+t07 | DATA_ARRIVE | 22.0 | sender_seq=1 | expected_seq=1 | 收到 DATA 1。
+t07 | DATA_DELIVER | 22.0 | sender_seq=1 | expected_seq=0 | 交付 22.0 給接收端應用程式。
+t07 | ACK_SEND | 22.0 | sender_seq=1 | expected_seq=0 | 送 ACK 1。
+t08 | ACK_ARRIVE | 22.0 | sender_seq=1 | expected_seq=0 | 發送端收到 ACK 1。
+t08 | ACK_MATCH | 22.0 | sender_seq=1 | expected_seq=0 | 確認 22.0，停止這筆的計時器。
+
+結果摘要
+result=CONFIRMED
+data_sends=3
+timeouts=1
+duplicate_arrivals=1
+delivered=21.0,22.0
+confirmed=21.0,22.0
+not_started=(none)
+elapsed_ticks=8
